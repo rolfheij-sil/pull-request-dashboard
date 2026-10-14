@@ -31,6 +31,7 @@ const PR_FIELDS = `
   }
   headRefOid
   baseRefName
+  headRefName
   statusCheckRollup: commits(last: 1) {
     nodes {
       commit {

@@ -60,6 +60,8 @@ export interface PrInput {
   headOid: string;
   /** The branch the PR merges into. */
   baseRef: string;
+  /** The PR's head branch name; null or absent when unknown (captured fixtures predate it). */
+  headRefName?: string | null;
   mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
   mergeStateStatus: string;
   reviews: ReviewInput[];
@@ -118,6 +120,24 @@ export interface Classification {
   verdict: ClaudeVerdict | null;
 }
 
+/** Links board cards to local Claude Code sessions. Absent or `enabled: false` turns the feature off. */
+export interface SessionsConfig {
+  enabled?: boolean;
+  /** Path to the Claude Code CLI. Defaults to `claude`. */
+  claudeCommand?: string;
+  /** Claude Code's data directory. Defaults to `$CLAUDE_CONFIG_DIR`, then `~/.claude`. */
+  claudeDir?: string;
+  /** Local clone per `owner/name`; a repo needs an entry here to offer "Start session". */
+  repoPaths?: Record<string, string>;
+  /** Prompt for a started session. Placeholders: {url} {title} {repo} {number} {author}. */
+  startPrompt?: string;
+  /**
+   * argv that opens a terminal attached to a session. Never run through a shell.
+   * Placeholders: {id} {sessionId} {cwd} {name} {claudeCommand}.
+   */
+  openTerminalCommand?: string[];
+}
+
 export interface Config {
   /** Orgs whose repos are all searched. */
   orgs?: string[];
@@ -143,4 +163,6 @@ export interface Config {
   staleAfterHours: number;
   /** Others' PRs with no activity for this many days go quiet. Defaults to 30. */
   quietAfterDays?: number;
+  /** Optional Claude Code session linking; the feature is off without it. */
+  sessions?: SessionsConfig;
 }

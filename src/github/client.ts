@@ -16,6 +16,7 @@ export function mapPullRequest(node: GqlNode): PrInput {
     isDraft: node.isDraft,
     headOid: node.headRefOid,
     baseRef: node.baseRefName ?? 'main',
+    headRefName: node.headRefName ?? null,
     mergeable: node.mergeable,
     mergeStateStatus: node.mergeStateStatus,
     reviews: (node.reviews?.nodes ?? []).map((r: GqlNode) => ({

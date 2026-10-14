@@ -1,6 +1,7 @@
 import type { BoardItem } from './api';
 import { markPostedToDiscord } from './api';
 import { ageAmount, ageTooltip, CHECK_LABEL } from './buckets';
+import { SessionRows } from './SessionRows';
 
 const DOT: Record<BoardItem['checkDot'], string> = {
   fail: '#d64545', pending: '#c98a20', pass: '#3f9142', none: 'transparent',
@@ -17,8 +18,10 @@ const ago = (iso: string | null, now: number): string => {
   return `${n}${unit[0]}`;
 };
 
-export function Card({ item, now, onChange }: {
+export function Card({ item, now, canOpenTerminal, onChange }: {
   item: BoardItem;
+  /** The server can open a terminal attached to a session. */
+  canOpenTerminal: boolean;
   /** The board's `fetchedAt`, as epoch ms — the reference point for ages. */
   now: number;
   onChange: () => void;
@@ -71,6 +74,8 @@ export function Card({ item, now, onChange }: {
           {item.verdict.asks.map((ask) => <li key={ask}>{ask}</li>)}
         </ul>
       )}
+
+      <SessionRows item={item} canOpenTerminal={canOpenTerminal} onChange={onChange} />
 
       {item.role === 'author' && (item.bucket === 'not-asked' || item.bucket === 'draft') && (
         <button type="button" onClick={post}>Mark as posted to Discord</button>

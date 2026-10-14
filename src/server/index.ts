@@ -11,6 +11,7 @@ import {
   ownSupervisors,
   printSync,
 } from './lifecycle.js';
+import { createSessionService } from '../sessions/service.js';
 import { createPoller } from './poller.js';
 import { registerRoutes } from './routes.js';
 
@@ -33,10 +34,18 @@ if (!notificationsSupported()) {
   );
 }
 
+const sessionsConfig = config.sessions?.enabled === false ? undefined : config.sessions;
+const sessionService = sessionsConfig === undefined ? undefined : createSessionService(sessionsConfig);
+
 const app = Fastify({ logger: { level: 'warn' } });
-registerRoutes(app, poller, store);
+registerRoutes(app, poller, store, {
+  sessions: sessionService === undefined || sessionsConfig === undefined
+    ? undefined
+    : { service: sessionService, config: sessionsConfig },
+});
 
 poller.start();
+sessionService?.start();
 
 // `run-p` cannot always stop us on its way out, and a surviving API keeps the
 // port against the next `npm run dev`. Stop ourselves instead.
