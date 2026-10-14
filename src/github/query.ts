@@ -32,6 +32,7 @@ const PR_FIELDS = `
   headRefOid
   baseRefName
   headRefName
+  isCrossRepository
   statusCheckRollup: commits(last: 1) {
     nodes {
       commit {
