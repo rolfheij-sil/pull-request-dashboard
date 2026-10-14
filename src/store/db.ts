@@ -29,6 +29,11 @@ export interface Store {
   /** Whether the named PR list has had a successful fetch before. */
   isSeeded(list: string): boolean;
   markSeeded(list: string): void;
+  /** A saved settings value (JSON), or null when never saved. */
+  getSetting(key: string): unknown;
+  setSetting(key: string, value: unknown): void;
+  /** Forgets a saved setting. */
+  deleteSetting(key: string): void;
   close(): void;
 }
 
@@ -52,6 +57,7 @@ export function openStore(path: string, homeRepo?: string): Store {
       last_notified_at TEXT
     );
     CREATE TABLE IF NOT EXISTS seeded_lists (name TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   if (homeRepo !== undefined) migrateLegacyTables(db, homeRepo);
 
@@ -110,6 +116,25 @@ export function openStore(path: string, homeRepo?: string): Store {
     },
     markSeeded(list) {
       db.prepare('INSERT OR IGNORE INTO seeded_lists (name) VALUES (?)').run(list);
+    },
+    getSetting(name) {
+      const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(name) as
+        | { value: string } | undefined;
+      if (row === undefined) return null;
+      try {
+        return JSON.parse(row.value) as unknown;
+      } catch {
+        return null;
+      }
+    },
+    setSetting(name, value) {
+      db.prepare(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      ).run(name, JSON.stringify(value));
+    },
+    deleteSetting(name) {
+      db.prepare('DELETE FROM settings WHERE key = ?').run(name);
     },
     close() { db.close(); },
   };
