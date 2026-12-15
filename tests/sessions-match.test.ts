@@ -8,14 +8,14 @@ import type { Config, PrInput } from '../src/types.js';
 const HOME = 'paranext/paranext-core';
 const STUDIO = 'paranext/paratext-10-studio';
 const cfg: Config = {
-  repoPath: '/tmp', owner: 'paranext', name: 'paranext-core',
+  repos: ['paranext/paranext-core'],
   me: 'me', botLogins: [], pollIntervalMs: 180000, staleAfterHours: 48,
 };
 const NOW = new Date('2026-09-11T12:00:00Z');
 
 const pr = (over: Partial<PrInput>): PrInput => ({
   repo: HOME, number: 1, title: 't', url: `https://github.com/${HOME}/pull/1`,
-  author: 'me', updatedAt: '2026-09-10T00:00:00Z', isDraft: false, headOid: 'abc',
+  author: 'me', updatedAt: '2026-09-10T00:00:00Z', isDraft: false, headOid: 'abc', baseRef: 'main',
   mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN',
   reviews: [], comments: [],
   commits: [{

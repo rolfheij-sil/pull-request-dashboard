@@ -16,7 +16,7 @@ import type { Config, SessionsConfig } from '../src/types.js';
 const HOME = 'paranext/paranext-core';
 const CLAUDE = '/home/me/.local/bin/claude';
 const cfg: Config = {
-  repoPath: '/g/core', owner: 'paranext', name: 'paranext-core',
+  repos: ['paranext/paranext-core'],
   me: 'me', botLogins: [], pollIntervalMs: 180000, staleAfterHours: 48,
 };
 const ALLOWED = { 'x-pr-dashboard': '1' };
@@ -82,7 +82,7 @@ const harness = async (options: {
   const deps = machine(options.platform ?? 'darwin');
   const service = createSessionService(() => setup.effective().sessions, listDeps());
   const setup = createSetupService({
-    configSessions: options.configSessions, repoPath: '/g/core', store,
+    configSessions: options.configSessions, localRepoPaths: ['/g/core'], localRepoRoots: ['/g'], store,
     liveSessions: () => service.snapshot().sessions,
     deps,
   });
@@ -155,7 +155,7 @@ describe('PUT /api/setup', () => {
     h.store.close();
     const reopened = openStore(dbPath, HOME);
     const setup = createSetupService({
-      configSessions: undefined, repoPath: '/g/core', store: reopened, deps: machine('darwin'),
+      configSessions: undefined, localRepoPaths: ['/g/core'], localRepoRoots: ['/g'], store: reopened, deps: machine('darwin'),
     });
     expect(setup.saved()).toEqual({ primaryAction: 'copy', repoPaths: { [HOME]: '/g/core' } });
     h.store = reopened;
@@ -295,7 +295,7 @@ describe('detection progress', () => {
   it('reports detecting until the first detection has finished', async () => {
     const store = openStore(':memory:', HOME);
     const setup = createSetupService({
-      configSessions: undefined, repoPath: '/g/core', store, deps: machine('linux'),
+      configSessions: undefined, localRepoPaths: ['/g/core'], localRepoRoots: ['/g'], store, deps: machine('linux'),
     });
     expect(setup.detecting()).toBe(true);
     expect(setup.detected().claude.path).toBeNull();

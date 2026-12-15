@@ -254,10 +254,10 @@ shows "Detecting…" until it finishes:
   and iTerm on macOS, `$TERMINAL` and `x-terminal-emulator` on Linux;
 - whether the **desktop app** can resume a session (macOS and Windows x64);
 - **local clones** of GitHub repos, so **Start session** works without setup: your
-  `repoPath`, the folder each live session runs in (its main working tree), and git repos
-  next to `repoPath`. At most 200 folders are looked at, with 2 seconds per git call and at most 8 git calls at
+  `localRepoPaths`, the folder each live session runs in (its main working tree), and git
+  repos directly under each of your `localRepoRoots`. At most 200 folders are looked at, with 2 seconds per git call and at most 8 git calls at
   once (session folders' branch and remote are cached between refreshes); your
-  configured path comes first, then main clones, then extra worktrees.
+  configured paths come first, then main clones, then extra worktrees.
 
 The gear button beside the headline opens the panel. It shows what was detected, and lets
 you choose the main button, the terminal (among the detected ones), a folder per repo on the

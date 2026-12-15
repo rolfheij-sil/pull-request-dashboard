@@ -10,7 +10,7 @@ import type { Config } from '../src/types.js';
 
 const HOME = 'paranext/paranext-core';
 const cfg: Config = {
-  repoPath: '/tmp', owner: 'paranext', name: 'paranext-core',
+  repos: ['paranext/paranext-core'],
   me: 'me', botLogins: [], pollIntervalMs: 180000, staleAfterHours: 48,
 };
 

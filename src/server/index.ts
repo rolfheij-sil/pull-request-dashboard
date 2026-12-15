@@ -43,7 +43,8 @@ if (!notificationsSupported()) {
 let sessionService: SessionService | undefined;
 const setup = createSetupService({
   configSessions: config.sessions,
-  repoPath: config.repoPath,
+  localRepoPaths: config.localRepoPaths ?? [],
+  localRepoRoots: config.localRepoRoots ?? [],
   store,
   liveSessions: () => sessionService?.snapshot().sessions ?? [],
 });

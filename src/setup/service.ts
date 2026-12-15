@@ -35,8 +35,10 @@ export interface SetupService {
 export interface SetupOptions {
   /** The raw `sessions` block of config.json; it overrides detection and the panel. */
   configSessions: SessionsConfig | undefined;
-  /** The home repo's clone; clone discovery starts from it. */
-  repoPath: string;
+  /** Configured clones (`localRepoPaths`); clone discovery starts from them. */
+  localRepoPaths: string[];
+  /** Configured clone folders (`localRepoRoots`); every clone directly under one is found. */
+  localRepoRoots: string[];
   store: Store;
   /** The live sessions, for clone discovery and the default primary action. */
   liveSessions?: () => readonly SessionInfo[];
@@ -70,7 +72,8 @@ export function createSetupService(options: SetupOptions): SetupService {
       detectionsRunning += 1;
       try {
         detected = await detectSetup(deps, {
-          repoPath: options.repoPath,
+          repoPaths: options.localRepoPaths,
+          roots: options.localRepoRoots,
           sessionCwds: [...new Set(liveSessions().map((s) => s.cwd))],
         });
         everDetected = true;

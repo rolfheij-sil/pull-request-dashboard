@@ -312,13 +312,15 @@ async function gitInfo(deps: DetectDeps, dir: string): Promise<GitInfo | null> {
 type Rank = 0 | 1 | 2;
 
 export interface CloneSearch {
-  /** The home repo's configured clone. */
-  repoPath: string;
+  /** Clones named in config (`localRepoPaths`). */
+  repoPaths: string[];
+  /** Folders whose child folders are clones (`localRepoRoots`). */
+  roots: string[];
   /** Working directories of live sessions. */
   sessionCwds: string[];
 }
 
-/** Finds local clones of GitHub repos: the configured one, the sessions' own, and its siblings. */
+/** Finds local clones of GitHub repos: the configured ones, the sessions' own, and those under the roots. */
 export async function findRepoClones(
   deps: DetectDeps, search: CloneSearch,
 ): Promise<Record<string, string[]>> {
@@ -337,23 +339,26 @@ export async function findRepoClones(
     return true;
   };
 
-  // (a) the configured clone, kept under the exact path the user gave.
+  // (a) the configured clones, kept under the exact paths the user gave.
   const jobs: { dir: string; apply: (info: GitInfo) => void }[] = [];
-  if (claim(search.repoPath)) {
-    jobs.push({ dir: search.repoPath, apply: (info) => record(info.repo, search.repoPath, 0) });
+  for (const repoPath of search.repoPaths) {
+    if (!claim(repoPath)) continue;
+    jobs.push({ dir: repoPath, apply: (info) => record(info.repo, repoPath, 0) });
   }
   // (b) the main working tree of each live session's directory.
   for (const cwd of search.sessionCwds) {
     if (cwd === '' || !claim(cwd)) continue;
     jobs.push({ dir: cwd, apply: (info) => record(info.repo, info.mainRoot, 1) });
   }
-  // (c) git repos next to the configured clone.
-  for (const dir of deps.listDirs(path.dirname(search.repoPath))) {
-    if (!deps.exists(path.posix.join(dir, '.git')) || !claim(dir)) continue;
-    jobs.push({
-      dir,
-      apply: (info) => record(info.repo, info.isWorktree ? dir : info.mainRoot, info.isWorktree ? 2 : 1),
-    });
+  // (c) git repos under the configured roots.
+  for (const root of search.roots) {
+    for (const dir of deps.listDirs(root)) {
+      if (!deps.exists(path.posix.join(dir, '.git')) || !claim(dir)) continue;
+      jobs.push({
+        dir,
+        apply: (info) => record(info.repo, info.isWorktree ? dir : info.mainRoot, info.isWorktree ? 2 : 1),
+      });
+    }
   }
 
   const limit = createLimiter(GIT_CONCURRENCY);

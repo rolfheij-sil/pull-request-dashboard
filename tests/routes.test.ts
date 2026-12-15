@@ -15,13 +15,13 @@ import type { Config, PrInput, SessionsConfig } from '../src/types.js';
 const HOME = 'paranext/paranext-core';
 const STUDIO = 'paranext/paratext-10-studio';
 const cfg: Config = {
-  repoPath: '/tmp', owner: 'paranext', name: 'paranext-core',
+  repos: ['paranext/paranext-core'],
   me: 'me', botLogins: [], pollIntervalMs: 180000, staleAfterHours: 48,
 };
 
 const pr = (over: Partial<PrInput>): PrInput => ({
   repo: HOME, number: 1, title: 'Fix the thing', url: `https://github.com/${HOME}/pull/1`,
-  author: 'me', updatedAt: '2026-09-10T00:00:00Z', isDraft: false, headOid: 'abc',
+  author: 'me', updatedAt: '2026-09-10T00:00:00Z', isDraft: false, headOid: 'abc', baseRef: 'main',
   mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', reviews: [], comments: [],
   commits: [{
     oid: 'abc', committedDate: '2026-09-01T00:00:00Z', authorLogin: 'me',
@@ -81,7 +81,7 @@ const harness = async (
     ? undefined : createSessionService(sessionsConfig, listDeps(agents));
   await service?.refresh();
   const setup = createSetupService({
-    configSessions: sessionsConfig, repoPath: '/nonexistent', store,
+    configSessions: sessionsConfig, localRepoPaths: ['/nonexistent'], localRepoRoots: [], store,
     liveSessions: () => service?.snapshot().sessions ?? [],
     deps: { ...detectDeps, platform: desktop ? 'darwin' : 'linux' },
   });

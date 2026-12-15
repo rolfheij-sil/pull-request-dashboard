@@ -75,14 +75,14 @@ describe('detectPlatform', () => {
 
   it('reads /proc/version and WSL_DISTRO_NAME in detectSetup', async () => {
     const fromKernel = world({ files: { '/proc/version': 'Linux ... microsoft-standard-WSL2' } });
-    expect((await detectSetup(fromKernel.deps, { repoPath: '/g/core', sessionCwds: [] })).platform)
+    expect((await detectSetup(fromKernel.deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] })).platform)
       .toBe('wsl');
     const fromEnv = world({ env: { WSL_DISTRO_NAME: 'Ubuntu' } });
-    const detected = await detectSetup(fromEnv.deps, { repoPath: '/g/core', sessionCwds: [] });
+    const detected = await detectSetup(fromEnv.deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] });
     expect(detected.platform).toBe('wsl');
     expect(detected.wslDistro).toBe('Ubuntu');
     const plain = world({ files: { '/proc/version': 'Linux version 6.8' } });
-    expect((await detectSetup(plain.deps, { repoPath: '/g/core', sessionCwds: [] })).wslDistro)
+    expect((await detectSetup(plain.deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] })).wslDistro)
       .toBeNull();
   });
 });
@@ -90,7 +90,7 @@ describe('detectPlatform', () => {
 describe('claude resolution', () => {
   const NODE = '/volta/node/bin/claude';
   const detect = (w: World) =>
-    detectSetup(world(w).deps, { repoPath: '/g/core', sessionCwds: [] });
+    detectSetup(world(w).deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] });
 
   it('lists every copy on PATH in order, then the usual install locations', () => {
     const { deps } = world({
@@ -162,7 +162,7 @@ describe('claude resolution', () => {
 
   it('runs --version on each copy with a 5 s timeout', async () => {
     const w = world({ env: { PATH: '/a:/b' }, executables: ['/a/claude', '/b/claude'] });
-    await detectSetup(w.deps, { repoPath: '/g/core', sessionCwds: [] });
+    await detectSetup(w.deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] });
     const probes = w.calls.filter((c) => c.file.endsWith('/claude'));
     expect(probes.map((c) => c.file).sort()).toEqual(['/a/claude', '/b/claude']);
     expect(probes.every((c) => c.timeout === 5000 && c.args[0] === '--version')).toBe(true);
@@ -294,13 +294,13 @@ describe('desktop app', () => {
     ['win32', 'arm64', false],
     ['linux', 'x64', false],
   ] as const)('on %s/%s it is %s', async (platform, arch, expected) => {
-    const detected = await detectSetup(world({ platform, arch }).deps, { repoPath: '/g/core', sessionCwds: [] });
+    const detected = await detectSetup(world({ platform, arch }).deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] });
     expect(detected.desktopResume).toBe(expected);
   });
 
   it('is off on WSL', async () => {
     const { deps } = world({ env: { WSL_DISTRO_NAME: 'Ubuntu' } });
-    expect((await detectSetup(deps, { repoPath: '/g/core', sessionCwds: [] })).desktopResume).toBe(false);
+    expect((await detectSetup(deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: [] })).desktopResume).toBe(false);
   });
 });
 
@@ -326,7 +326,7 @@ describe('repo clone discovery', () => {
   it('finds clones by repo, preferring repoPath, then main clones, then worktrees', async () => {
     const { deps } = world(clones);
     const found = await findRepoClones(deps, {
-      repoPath: '/g/core', sessionCwds: ['/g/core/.claude/worktrees/x'],
+      repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: ['/g/core/.claude/worktrees/x'],
     });
     expect(found['paranext/paranext-core']).toEqual(['/g/core', '/g/aaa-core', '/g/core-wt']);
     expect(found['paranext/paratext-10-studio']).toEqual(['/g/studio']);
@@ -336,7 +336,7 @@ describe('repo clone discovery', () => {
   it('turns a session running in a worktree into its main clone', async () => {
     const { deps } = world({ ...clones, children: {} });
     const found = await findRepoClones(deps, {
-      repoPath: '/elsewhere/core', sessionCwds: ['/g/core/.claude/worktrees/x', '/g/studio'],
+      repoPaths: ['/elsewhere/core'], roots: ['/elsewhere'], sessionCwds: ['/g/core/.claude/worktrees/x', '/g/studio'],
     });
     expect(found['paranext/paranext-core']).toEqual(['/g/core']);
     expect(found['paranext/paratext-10-studio']).toEqual(['/g/studio']);
@@ -346,7 +346,7 @@ describe('repo clone discovery', () => {
     const { deps } = world({
       children: { '/g': ['/g/notes'] }, paths: [], repos: {},
     });
-    expect(await findRepoClones(deps, { repoPath: '/g/core', sessionCwds: ['/nowhere'] })).toEqual({});
+    expect(await findRepoClones(deps, { repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: ['/nowhere'] })).toEqual({});
   });
 
   it('looks inside 200 directories at most, and gives each git call 2 seconds', async () => {
@@ -357,7 +357,7 @@ describe('repo clone discovery', () => {
       repos: Object.fromEntries(dirs.map((d, i) => [d, main(d, `git@github.com:o/r${i}.git`)])),
     });
     await findRepoClones(deps, {
-      repoPath: '/g/core', sessionCwds: Array.from({ length: 300 }, (_, i) => `/s/${i}`),
+      repoPaths: ['/g/core'], roots: ['/g'], sessionCwds: Array.from({ length: 300 }, (_, i) => `/s/${i}`),
     });
     // 801 folders are candidates; exactly 200 of them are asked about.
     const scanned = new Set(calls.filter((c) => c.file === 'git').map((c) => c.args[1]));
