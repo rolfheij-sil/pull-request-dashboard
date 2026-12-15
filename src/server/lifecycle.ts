@@ -15,7 +15,7 @@
  * `supervisorsOf` and `ProcessIdentity` for why each of those matters.
  */
 import { execFileSync } from 'node:child_process';
-import { writeSync } from 'node:fs';
+import { readFileSync, writeSync } from 'node:fs';
 
 export interface PortHolder {
   pid: number;
@@ -31,7 +31,10 @@ export interface PortHolder {
  */
 export interface ProcessIdentity {
   pid: number;
-  /** `ps -o lstart=`, e.g. `Thu Sep 18 09:12:33 2026`. */
+  /**
+   * `ps -o lstart=`, e.g. `Thu Sep 18 09:12:33 2026`; on Linux the kernel's
+   * start time instead, e.g. `ticks 812345` (see `pinStartTimes`).
+   */
   startedAt: string;
 }
 
@@ -169,12 +172,47 @@ export function supervisorsOf(pid: number, table: Map<number, ProcessInfo>): Pro
 /** The process table, or undefined when `ps` could not be read. */
 function readProcessTable(): Map<number, ProcessInfo> | undefined {
   try {
-    return parseProcessTable(execFileSync('ps', PS_TABLE_ARGS, { encoding: 'utf8' }));
+    const table = parseProcessTable(execFileSync('ps', PS_TABLE_ARGS, { encoding: 'utf8' }));
+    if (process.platform === 'linux') pinStartTimes(table);
+    return table;
   } catch {
     // No `ps`, or it failed transiently (EAGAIN under fork pressure, EMFILE, a
     // signal). Either way this says nothing about who is alive, so it must not
     // be reported as an empty table — see `exitWhenOrphaned`.
     return undefined;
+  }
+}
+
+/**
+ * The start time field of `/proc/<pid>/stat` (clock ticks after boot), or
+ * undefined when the line cannot be read. `comm` sits in parentheses and may
+ * itself contain spaces and `)`, so the fields are counted from the last `)`.
+ */
+export function startTicksFromStat(stat: string): string | undefined {
+  const end = stat.lastIndexOf(')');
+  if (end === -1) return undefined;
+  // After `comm` come field 3 (state) onwards; starttime is field 22.
+  const ticks = stat.slice(end + 2).split(' ')[19];
+  return ticks !== undefined && /^\d+$/.test(ticks) ? ticks : undefined;
+}
+
+/**
+ * On Linux, replaces each `lstart` with the kernel's own start time. `ps`
+ * computes `lstart` from the boot time, which drifts against the wall clock
+ * (on WSL2 by about a second every half minute), so one live process reads a
+ * different `lstart` from poll to poll and the orphan watch would shut a
+ * healthy server down. A process that exits between `ps` and this read keeps
+ * its `lstart`; it is gone either way.
+ */
+function pinStartTimes(table: Map<number, ProcessInfo>): void {
+  for (const info of table.values()) {
+    let ticks: string | undefined;
+    try {
+      ticks = startTicksFromStat(readFileSync(`/proc/${info.pid}/stat`, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (ticks !== undefined) info.startedAt = `ticks ${ticks}`;
   }
 }
 

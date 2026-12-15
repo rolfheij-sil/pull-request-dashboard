@@ -5,6 +5,7 @@ import {
   identityKey,
   parseListenerPid,
   parseProcessTable,
+  startTicksFromStat,
   supervisorsOf,
   type ProcessIdentity,
 } from '../src/server/lifecycle.js';
@@ -90,6 +91,30 @@ describe('parseProcessTable', () => {
 
   it('keeps the command that follows it', () => {
     expect(parseProcessTable(PS).get(892)?.command).toBe('/bin/zsh');
+  });
+});
+
+describe('startTicksFromStat', () => {
+  // Field 22 of /proc/<pid>/stat; `comm` (field 2) may hold spaces and `)`.
+  const stat = (comm: string): string =>
+    `4242 (${comm}) S 4200 4242 4200 0 -1 4194560 1201 0 0 0 12 3 0 0 20 0 11 0 812345 1179648 5000 18446744073709551615 0 0 0 0 0 0 0 4096 0 0 0 0 17 3 0 0 0 0 0\n`;
+
+  it('reads the start time after a plain command name', () => {
+    expect(startTicksFromStat(stat('node'))).toBe('812345');
+  });
+
+  it('counts fields from the last parenthesis, whatever the command name holds', () => {
+    expect(startTicksFromStat(stat('npm run dev:api) (x'))).toBe('812345');
+  });
+
+  it('gives up on a line it cannot read', () => {
+    expect(startTicksFromStat('')).toBeUndefined();
+    expect(startTicksFromStat('4242 (node) S 4200')).toBeUndefined();
+  });
+
+  it.runIf(process.platform === 'linux')('matches this process\'s own /proc entry', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(startTicksFromStat(readFileSync('/proc/self/stat', 'utf8'))).toMatch(/^\d+$/);
   });
 });
 
