@@ -53,8 +53,8 @@ python3 -I ~/.claude/skills/review-queue/scripts/review_queue.py --tmp "$CLAUDE_
 
 `--status` lists the review sessions started in the last 14 days, each one's state and
 whether the user's review is on GitHub yet. The queue lists the PRs posted in the team's
-PR-review channel that nobody has picked up (`:code_review:` reaction), with the cached
-range they cover.
+PR-review channel that nobody has picked up (a `:code_review:` reaction, or a claim on the
+PR review bot's pinned list), with the cached range they cover.
 
 ### What is in the user's court
 
@@ -67,7 +67,7 @@ range they cover.
   ones (unknown, never "not picked up"; review-queue section 2).
 
 A PR on both the board and the Discord queue is one item: list it under the board's
-classification and add that its Discord message has no `:code_review:` yet.
+classification and add that nobody has picked it up on Discord yet.
 
 Say "Nothing waiting on you" and stop after a one-line count of the rest when all of these
 are empty.
@@ -183,8 +183,8 @@ batch counts as approval for every group it names.
 review-queue section 4: `start_review.py` with the group brief and `brief-rules.md`. It
 records the session, so `--status` and the queue's duplicate check see it later; a review
 session started any other way is invisible to both. End with the table of review-queue
-section 5, so the user knows which Discord messages to react to: the `:code_review:`
-reactions are theirs to add.
+section 5, so the user knows what to mark on Discord: claims on the bot's pinned list and
+`:code_review:` reactions are theirs to add.
 
 **Own PRs** start the same way the dashboard's **Start session** button does: run the Claude
 Code CLI in background mode from the PR's local clone (the directory the board's
